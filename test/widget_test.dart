@@ -1,30 +1,51 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ui_estructura_espacios_flutter/app/app.dart';
+import 'package:ui_estructura_espacios_flutter/features/bienvenida/pantalla_bienvenida.dart';
+import 'package:ui_estructura_espacios_flutter/features/jornada/pantalla_jornadas.dart';
 
-import 'package:ui_estructura_espacios_flutter/main.dart';
+Future<void> _arrancarApp(WidgetTester tester) async {
+  await tester.pumpWidget(const ProviderScope(child: PorraApp()));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('la app arranca y redirige a Bienvenida si no hay alias',
+      (tester) async {
+    await _arrancarApp(tester);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.byType(PantallaBienvenida), findsOneWidget);
+    expect(find.byType(PantallaJornadas), findsNothing);
+    expect(find.text('Entrar en la porra'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('no deja entrar sin alias y muestra el error de validación',
+      (tester) async {
+    await _arrancarApp(tester);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Entrar en la porra'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Introduce tu nombre o alias para entrar'),
+      findsOneWidget,
+    );
+    expect(find.byType(PantallaBienvenida), findsOneWidget);
+  });
+
+  testWidgets('con un alias válido navega a Jornadas y saluda al usuario',
+      (tester) async {
+    await _arrancarApp(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, 'Ana');
+    await tester.tap(find.text('Entrar en la porra'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PantallaJornadas), findsOneWidget);
+    expect(
+      find.text('Bienvenido, Ana · Tu porra para esta temporada'),
+      findsOneWidget,
+    );
   });
 }
