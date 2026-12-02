@@ -44,6 +44,22 @@ class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
     );
   }
 
+  void _guardarPronostico(Pronostico pronostico) {
+    ref.read(pronosticosProvider.notifier).guardar(pronostico);
+    _marcarSinGuardar();
+  }
+
+  void _borrarPronostico(int partidoId) {
+    ref.read(pronosticosProvider.notifier).borrar(partidoId);
+    _marcarSinGuardar();
+  }
+
+  void _marcarSinGuardar() {
+    if (_pronosticosGuardados) {
+      setState(() => _pronosticosGuardados = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final String alias = ref.watch(aliasProvider);
@@ -134,42 +150,23 @@ class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
                                     golesLocal: golesLocal,
                                     golesVisitante: golesVisitante,
                                     tienePronostico: pronostico != null,
-                                    onCambiarLocal: (nuevoLocal) {
-                                      ref
-                                          .read(pronosticosProvider.notifier)
-                                          .guardar(
-                                        Pronostico(
-                                          partidoId: partido.id,
-                                          local: nuevoLocal,
-                                          visitante: golesVisitante,
-                                        ),
-                                      );
-                                      if (_pronosticosGuardados) {
-                                        setState(() => _pronosticosGuardados = false);
-                                      }
-                                    },
-                                    onCambiarVisitante: (nuevoVisitante) {
-                                      ref
-                                          .read(pronosticosProvider.notifier)
-                                          .guardar(
-                                        Pronostico(
-                                          partidoId: partido.id,
-                                          local: golesLocal,
-                                          visitante: nuevoVisitante,
-                                        ),
-                                      );
-                                      if (_pronosticosGuardados) {
-                                        setState(() => _pronosticosGuardados = false);
-                                      }
-                                    },
-                                    onBorrar: () {
-                                      ref
-                                          .read(pronosticosProvider.notifier)
-                                          .borrar(partido.id);
-                                      if (_pronosticosGuardados) {
-                                        setState(() => _pronosticosGuardados = false);
-                                      }
-                                    },
+                                    onCambiarLocal: (nuevoLocal) =>
+                                        _guardarPronostico(
+                                      Pronostico(
+                                        partidoId: partido.id,
+                                        local: nuevoLocal,
+                                        visitante: golesVisitante,
+                                      ),
+                                    ),
+                                    onCambiarVisitante: (nuevoVisitante) =>
+                                        _guardarPronostico(
+                                      Pronostico(
+                                        partidoId: partido.id,
+                                        local: golesLocal,
+                                        visitante: nuevoVisitante,
+                                      ),
+                                    ),
+                                    onBorrar: () => _borrarPronostico(partido.id),
                                   ),
                                   if (i < partidos.length - 1)
                                     const Divider(

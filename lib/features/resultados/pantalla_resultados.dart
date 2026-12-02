@@ -222,50 +222,14 @@ class _TarjetaResultado extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Image.asset(
-                      partido.escudoLocal,
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        partido.local,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
-                        ),
-                      ),
-                    ),
-                  ],
+                _FilaEquipoResultado(
+                  nombre: partido.local,
+                  rutaEscudo: partido.escudoLocal,
                 ),
                 const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Image.asset(
-                      partido.escudoVisitante,
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        partido.visitante,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
-                        ),
-                      ),
-                    ),
-                  ],
+                _FilaEquipoResultado(
+                  nombre: partido.visitante,
+                  rutaEscudo: partido.escudoVisitante,
                 ),
                 const SizedBox(height: 5),
                 Padding(
@@ -323,6 +287,42 @@ class _TarjetaResultado extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _FilaEquipoResultado extends StatelessWidget {
+  final String nombre;
+  final String rutaEscudo;
+
+  const _FilaEquipoResultado({
+    required this.nombre,
+    required this.rutaEscudo,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Image.asset(
+          rutaEscudo,
+          width: 22,
+          height: 22,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            nombre,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF1E293B),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
