@@ -4,7 +4,7 @@ Aplicación Flutter para jugar a una **porra de fútbol entre compañeros de cla
 
 > «Pronostica los partidos de cada jornada y compite con tu clase. ¿Quién acertará más?»
 
-Los datos (equipos y partidos) se leen de archivos JSON locales incluidos en `assets/`. No hay backend ni persistencia: el alias y los pronósticos viven en memoria mientras la app está abierta.
+Los datos (equipos y partidos) se leen de archivos JSON locales incluidos en `assets/`. No hay backend ni persistencia: el alias, el código de grupo y los pronósticos viven en memoria mientras la app está abierta.
 
 ---
 
@@ -12,9 +12,9 @@ Los datos (equipos y partidos) se leen de archivos JSON locales incluidos en `as
 
 ### Bienvenida (`/bienvenida`)
 - Formulario con dos campos: **alias** y **código del grupo**.
-- El alias es obligatorio y debe tener al menos 2 caracteres (validado con `Form` + `TextFormField`).
-- El código del grupo se muestra en el formulario, pero de momento no se valida ni se guarda.
-- Al pulsar **«Entrar en la porra»** se guarda el alias en `aliasProvider` y se navega a `/jornadas`.
+- El alias es obligatorio y debe tener al menos 2 caracteres (validado con `Form` + `TextFormField` y la función `validarAlias`).
+- El código del grupo es opcional.
+- Al pulsar **«Entrar en la porra»** se guarda el alias en `aliasProvider`, el código en `grupoProvider` y se navega a `/jornadas`.
 
 ### Navegación principal (shell común)
 `PantallaPrincipal` envuelve todas las pantallas internas con:
@@ -25,10 +25,9 @@ Los datos (equipos y partidos) se leen de archivos JSON locales incluidos en `as
 
 ### Jornadas (`/jornadas`)
 - Saludo personalizado: «Bienvenido, *alias* · Tu porra para esta temporada».
-- Lista de los partidos cargados desde `assets/datos/partidos.json`, con número de jornada, escudos y nombres de los equipos.
+- Título «Jornada 1». Muestra **solo los partidos de esa jornada** (`_jornadaActual = 1`) de `assets/datos/partidos.json`. Cada tarjeta lleva la etiqueta «Partido 1», «Partido 2»… y debajo los escudos y nombres de los equipos.
 - Selector de goles con botones **+ / −** para cada equipo (no baja de 0). Cada cambio guarda el pronóstico al momento en `pronosticosProvider`.
-- Etiqueta de estado por partido: «Sin pronóstico» o «Pronosticado: X - Y».
-- Icono de papelera para **borrar** el pronóstico de un partido.
+- Icono de papelera para **borrar** el pronóstico de un partido. Siempre ocupa su sitio, pero solo está activo (en rojo) si el partido tiene pronóstico.
 - Botón **«Guardar pronósticos»**: rellena con `0 - 0` los partidos que aún no tienen pronóstico, muestra un `SnackBar` y cambia a verde con el texto «Pronósticos guardados». Si se modifica algún pronóstico después, el botón vuelve a su estado inicial.
 
 ### Resultados (`/resultados`)
@@ -43,13 +42,14 @@ Los datos (equipos y partidos) se leen de archivos JSON locales incluidos en `as
 - Los tres primeros puestos tienen colores propios (oro, plata y bronce), el líder lleva un icono de trofeo y la fila del usuario aparece resaltada en verde.
 
 ### Equipos (`/equipos`)
-- Lista de los clubes de `assets/datos/equipos.json` (10 equipos), con un avatar circular del color del club y sus iniciales.
+- Lista de los clubes de `assets/datos/equipos.json` (10 equipos), cada uno con un `CircleAvatar` del **color del club** y sus **iniciales**, y su nombre.
 - Muestra el número de equipos registrados.
 - Incluye estados de carga (`CircularProgressIndicator`) y de error.
 
 ### Perfil (`/perfil`)
 - Avatar con la inicial del alias, el alias y los puntos acumulados.
-- Botón **«Cambiar de alias»**: vacía el alias y vuelve a `/bienvenida`.
+- Formulario con dos campos, **alias** y **código del grupo**, ya rellenos con los valores actuales.
+- Botón **«Guardar cambios»**: valida el alias (mismas reglas que en Bienvenida), actualiza `aliasProvider` y `grupoProvider` y muestra el `SnackBar` «Perfil actualizado». El usuario se queda en Perfil y sus pronósticos se mantienen.
 
 ---
 
@@ -98,7 +98,8 @@ lib/
     ├── bienvenida/
     │   ├── pantalla_bienvenida.dart  # Formulario de alias y código de grupo
     │   └── providers/
-    │       └── alias_provider.dart   # AliasNotifier / aliasProvider
+    │       ├── alias_provider.dart   # AliasNotifier / aliasProvider + validarAlias()
+    │       └── grupo_provider.dart   # GrupoNotifier / grupoProvider
     ├── principal/
     │   └── pantalla_principal.dart   # Shell: fondo, AppBar con puntos, BottomNavigationBar
     ├── jornada/
@@ -124,12 +125,12 @@ lib/
     │   └── models/
     │       └── equipo.dart           # Modelo Equipo
     └── perfil/
-        └── pantalla_perfil.dart      # Alias, puntos y cambio de alias
+        └── pantalla_perfil.dart      # Puntos y edición de alias y código de grupo
 
 assets/
 ├── datos/
 │   ├── equipos.json                  # 10 equipos (id, nombre, iniciales, color ARGB)
-│   └── partidos.json                 # 7 partidos: 5 de la jornada 1 (jugados) y 2 de la jornada 2 (pendientes)
+│   └── partidos.json                 # 7 partidos: 5 de la jornada 1 (jugados) y 2 de la jornada 2 (pendientes, no se muestran en Jornadas)
 ├── fonts/
 │   ├── Boldonse-Regular.ttf
 │   ├── HostGrotesk-VariableFont_wght.ttf
@@ -139,7 +140,7 @@ assets/
     └── escudos/                      # 20 escudos PNG (escudo_<equipo>.png)
 
 test/
-├── widget_test.dart                  # Arranque con ProviderScope, redirección y flujo de Bienvenida
+├── widget_test.dart                  # Arranque, redirección, Bienvenida, Jornadas y Perfil
 └── puntuacion_test.dart              # Tests unitarios de puntosDe (0, 2, 4 y 8 puntos)
 ```
 
@@ -150,6 +151,7 @@ Toda la app se envuelve en un `ProviderScope` en `main.dart`. Los providers son:
 | Provider | Tipo | Estado | Responsabilidad |
 |---|---|---|---|
 | `aliasProvider` | `NotifierProvider<AliasNotifier, String>` | `''` al inicio | Alias del usuario. `cambiar()` guarda el texto sin espacios al principio ni al final. |
+| `grupoProvider` | `NotifierProvider<GrupoNotifier, String>` | `''` al inicio | Código del grupo. Funciona igual que `aliasProvider`. |
 | `pronosticosProvider` | `NotifierProvider<PronosticosNotifier, Map<int, Pronostico>>` | `{}` al inicio | Pronósticos indexados por id de partido. `guardar()` añade o reemplaza y `borrar()` elimina. Siempre crea un mapa nuevo (inmutabilidad). |
 | `partidosAsyncProvider` | `FutureProvider<List<Partido>>` | — | Carga los partidos del JSON. |
 | `partidosJugadosProvider` | `Provider<List<Partido>>` | — | Filtra los partidos con `jugado == true`. Devuelve una lista vacía mientras carga o si hay error. |
@@ -265,12 +267,16 @@ flutter analyze
 flutter test
 ```
 
-Hay 18 tests repartidos en dos archivos:
+Hay 20 tests repartidos en dos archivos:
 
-**`test/widget_test.dart`** (3 tests de widget). Montan la app real dentro de un `ProviderScope`:
+**`test/widget_test.dart`** (5 tests de widget). Montan la app real dentro de un `ProviderScope`:
 - La app arranca y, como no hay alias, el router redirige a `PantallaBienvenida`.
 - Si pulsas «Entrar en la porra» sin alias, aparece el error de validación y sigues en Bienvenida.
-- Con un alias válido («Ana») navega a `PantallaJornadas` y muestra el saludo «Bienvenido, Ana · …».
+- Con un alias válido («Ana») navega a `PantallaJornadas`, muestra el saludo «Bienvenido, Ana · …» y guarda el código de grupo en `grupoProvider`.
+- Jornadas solo muestra partidos de la jornada 1: el texto «Jornada 1» aparece una sola vez (el título) y no aparece ninguna etiqueta «Pronosticado».
+- En Perfil se pueden cambiar el alias y el código de grupo, y sale el aviso «Perfil actualizado».
+
+`rootBundle` guarda en caché los JSON que lee, y esa caché se compartiría entre tests y dejaría la carga colgada. Por eso los tests la vacían antes de cada uno con `setUp(() => rootBundle.clear())`.
 
 **`test/puntuacion_test.dart`** (15 tests unitarios de `puntosDe`). Cubren todos los valores posibles (0, 2, 4 y 8) con tres resultados reales distintos:
 

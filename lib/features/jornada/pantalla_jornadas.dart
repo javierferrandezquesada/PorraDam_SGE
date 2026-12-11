@@ -14,6 +14,8 @@ class PantallaJornadas extends ConsumerStatefulWidget {
 }
 
 class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
+  static const int _jornadaActual = 1;
+
   late final Future<List<Partido>> _futuroPartidos;
   bool _pronosticosGuardados = false;
 
@@ -71,7 +73,7 @@ class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Jornadas',
+            'Jornada $_jornadaActual',
             style: TextStyle(
               fontFamily: 'Boldonse',
               fontSize: 26,
@@ -130,7 +132,9 @@ class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final List<Partido> partidos = snapshot.data!;
+                    final List<Partido> partidos = snapshot.data!
+                        .where((p) => p.jornada == _jornadaActual)
+                        .toList();
 
                     return Column(
                       children: [
@@ -146,6 +150,7 @@ class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
                               return Column(
                                 children: [
                                   _TarjetaPartido(
+                                    numero: i + 1,
                                     partido: partido,
                                     golesLocal: golesLocal,
                                     golesVisitante: golesVisitante,
@@ -218,6 +223,7 @@ class _PantallaJornadasState extends ConsumerState<PantallaJornadas> {
 }
 
 class _TarjetaPartido extends StatelessWidget {
+  final int numero;
   final Partido partido;
   final int golesLocal;
   final int golesVisitante;
@@ -227,6 +233,7 @@ class _TarjetaPartido extends StatelessWidget {
   final VoidCallback onBorrar;
 
   const _TarjetaPartido({
+    required this.numero,
     required this.partido,
     required this.golesLocal,
     required this.golesVisitante,
@@ -245,48 +252,29 @@ class _TarjetaPartido extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Jornada ${partido.jornada}',
+                'Partido $numero',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF64748B),
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: tienePronostico
-                      ? const Color(0xFFD1FAE5)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  tienePronostico
-                      ? 'Pronosticado: $golesLocal - $golesVisitante'
-                      : 'Sin pronóstico',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+              const Spacer(),
+              // La papelera siempre ocupa su sitio, pero solo está activa
+              // si el partido tiene pronóstico.
+              InkWell(
+                onTap: tienePronostico ? onBorrar : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.delete_outline,
+                    size: 18,
                     color: tienePronostico
-                        ? const Color(0xFF065F46)
-                        : const Color(0xFF64748B),
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFFCBD5E1),
                   ),
                 ),
               ),
-              const Spacer(),
-              if (tienePronostico)
-                InkWell(
-                  onTap: onBorrar,
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.delete_outline,
-                      size: 18,
-                      color: Color(0xFFDC2626),
-                    ),
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 6),

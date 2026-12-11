@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'providers/alias_provider.dart';
+import 'providers/grupo_provider.dart';
 
 class PantallaBienvenida extends ConsumerStatefulWidget {
   const PantallaBienvenida({super.key});
@@ -26,6 +27,7 @@ class _PantallaBienvenidaState extends ConsumerState<PantallaBienvenida> {
     if (!_formKey.currentState!.validate()) return;
 
     ref.read(aliasProvider.notifier).cambiar(_aliasController.text);
+    ref.read(grupoProvider.notifier).cambiar(_grupoController.text);
     context.go('/jornadas');
   }
 
@@ -100,15 +102,7 @@ class _PantallaBienvenidaState extends ConsumerState<PantallaBienvenida> {
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _aliasController,
-                              validator: (valor) {
-                                if (valor == null || valor.trim().isEmpty) {
-                                  return 'Introduce tu nombre o alias para entrar';
-                                }
-                                if (valor.trim().length < 2) {
-                                  return 'El alias debe tener al menos 2 caracteres';
-                                }
-                                return null;
-                              },
+                              validator: validarAlias,
                               decoration: InputDecoration(
                                 hintText: 'Escribe tu nombre o alias',
                                 prefixIcon: const Icon(Icons.person_outline),
